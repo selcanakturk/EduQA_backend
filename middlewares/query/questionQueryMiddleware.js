@@ -1,10 +1,10 @@
 const asyncErrorWrapper = require("express-async-handler");
-const { searchHelper, sortHelper, paginationHelper, populateHelper } = require("./queryMiddlewareHelper");
+const { searchHelper, sortHelper, paginationHelper, populateHelper, dateRangeHelper, minLikesHelper, minAnswersHelper } = require("./queryMiddlewareHelper");
 
 const questionQueryMiddleware = (model, options) =>
   asyncErrorWrapper(async (req, res, next) => {
 
-    const query = searchHelper("title", "content", req);
+    let query = searchHelper("title", "content", req);
 
     // Çözülmüş/çözülmemiş filtreleme
     if (req.query.solved === "true" || req.query.sort === "solved") {
@@ -13,15 +13,13 @@ const questionQueryMiddleware = (model, options) =>
       query.solved = false;
     }
 
-    const sortType = req.query.sort || req.query.sortBy || "newest";
-    let sortCriteria = sortHelper(sortType);
+    // Gelişmiş filtreleme
+    query = dateRangeHelper(query, req);
+    query = minLikesHelper(query, req);
+    query = minAnswersHelper(query, req);
 
-    // Çözülmüş/çözülmemiş için özel sıralama
-    if (sortType === "solved") {
-      sortCriteria = { solved: -1, createdAt: -1 };
-    } else if (sortType === "unsolved") {
-      sortCriteria = { solved: 1, createdAt: -1 };
-    }
+    const sortType = req.query.sort || req.query.sortBy || "newest";
+    const sortCriteria = sortHelper(sortType);
 
     const { page, limit, skip } = paginationHelper(req);
 
