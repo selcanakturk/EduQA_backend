@@ -109,7 +109,7 @@ const sortHelper = (sortType) => {
 
 const paginationHelper = (req) => {
   const page = parseInt(req.query.page) || 1;
-  const limit = parseInt(req.query.limit) || 5;
+  const limit = parseInt(req.query.limit) || 10; // Default 10, frontend'den gönderilebilir
   const skip = (page - 1) * limit;
 
   return { page, limit, skip };
