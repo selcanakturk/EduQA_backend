@@ -4,6 +4,7 @@ const cors = require("cors");
 const routers = require("./routers");
 const connectDatabase = require("./helpers/database/connectDatabase");
 const customErrorHandler = require("./middlewares/errors/customErrorHandler");
+const { globalLimiter } = require("./middlewares/security/rateLimiter");
 const path = require("path");
 //environment variables
 dotenv.config({
@@ -26,6 +27,9 @@ app.use(
 //express-body middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Global Rate Limiting - Tüm API istekleri için
+app.use("/api", globalLimiter);
 
 //routers middleware
 app.use("/api", routers);
