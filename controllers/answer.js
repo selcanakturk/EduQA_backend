@@ -108,7 +108,7 @@ const likeAnswer = asyncErrorWrapper(async (req, res, next) => {
   const { answer_id } = req.params;
   const userId = req.user.id;
 
-  const answer = await Answer.findById(answer_id);
+  const answer = await Answer.findById(answer_id).populate("user");
   if (!answer) return next(new CustomError("Answer not found", 404));
 
   if (answer.likes.includes(userId)) {
@@ -118,8 +118,22 @@ const likeAnswer = asyncErrorWrapper(async (req, res, next) => {
   answer.likes.push(userId);
   await answer.save();
 
+  // Cevap beğeni bildirimi
+  const answerUserId = answer.user?._id || answer.user;
+  if (answerUserId && answerUserId.toString() !== userId) {
+    await createNotification({
+      userId: answerUserId,
+      type: "like",
+      message: `${req.user.name} cevabını beğendi`,
+      questionId: answer.question,
+      answerId: answer_id,
+      fromUserId: userId,
+    });
+  }
+
   const question = await Question.findById(answer.question).populate("answers");
   const best = await Answer.find({ question: question._id })
+    .populate("user")
     .sort({ likes: -1, createdAt: -1 })
     .limit(1);
 
@@ -127,12 +141,13 @@ const likeAnswer = asyncErrorWrapper(async (req, res, next) => {
     question.bestAnswer = best[0]._id;
     await question.save();
 
-    await updateReputation(best[0].user, 15);
+    const bestAnswerUserId = best[0].user?._id || best[0].user;
+    await updateReputation(bestAnswerUserId, 15);
 
     // En iyi cevap bildirimi
-    if (best[0].user.toString() !== userId) {
+    if (bestAnswerUserId && bestAnswerUserId.toString() !== userId) {
       await createNotification({
-        userId: best[0].user,
+        userId: bestAnswerUserId,
         type: "best_answer",
         message: `Cevabın en iyi cevap seçildi`,
         questionId: question._id,

@@ -62,16 +62,26 @@ const markAllAsRead = asyncErrorWrapper(async (req, res, next) => {
 });
 
 const createNotification = asyncErrorWrapper(async (data) => {
-    const { userId, type, message, questionId, answerId, fromUserId } = data;
+    try {
+        const { userId, type, message, questionId, answerId, fromUserId } = data;
 
-    await Notification.create({
-        user: userId,
-        type,
-        message,
-        question: questionId,
-        answer: answerId,
-        fromUser: fromUserId,
-    });
+        if (!userId || !type || !message) {
+            console.error("Notification creation failed: Missing required fields", data);
+            return;
+        }
+
+        await Notification.create({
+            user: userId,
+            type,
+            message,
+            question: questionId || undefined,
+            answer: answerId || undefined,
+            fromUser: fromUserId || undefined,
+        });
+    } catch (error) {
+        // Bildirim oluşturma hatası uygulamayı durdurmamalı
+        console.error("Notification creation error:", error.message, data);
+    }
 });
 
 module.exports = {
